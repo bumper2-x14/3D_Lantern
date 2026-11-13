@@ -22,6 +22,13 @@ class RT_Material {
         virtual bool rayScatter(const Rayd& ray_in, const RT_Record& rec, Color& attenuation, Rayd& scattered_ray) const {
             return false;
         }
+
+        /// @brief Whether explicit light sampling (direct lighting from point/directional
+        ///        lights) should be added at hits on this material. Perfectly specular
+        ///        materials (glass) return false: their light transport is entirely
+        ///        carried by the scattered ray, and a diffuse-style direct term would
+        ///        add a milky glow.
+        virtual bool receivesDirectLight() const { return true; }
 };
 
 #endif

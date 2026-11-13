@@ -18,6 +18,9 @@ class RT_Dielectric : public RT_Material {
         /// @param scattered_ray Output scattered ray.
         bool rayScatter(const Rayd& ray_in, const RT_Record& rec, Color& attenuation, Rayd& scattered_ray) const override;
 
+        /// @brief Glass is perfectly specular: no diffuse-style direct lighting.
+        bool receivesDirectLight() const override { return false; }
+
     private:
         double refraction_index; ///< Index of refraction.
 };

@@ -46,7 +46,9 @@ Color RT_Renderer::traceRay(const Rayd& ray, int recursive_depth, RT_Object* acc
 
     // direct lighting from point lights
     Color direct(0, 0, 0);
+    const bool use_direct = rec.material->receivesDirectLight();
     for (const auto& light : scene->getLights()) {
+        if (!use_direct) break;
         switch (light->type) {
             case POINTLIGHT: {
                 Vec3d to_light = light->position - rec.p;

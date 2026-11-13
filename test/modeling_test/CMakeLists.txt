@@ -14,7 +14,6 @@ foreach(test_src ${TEST_SOURCES})
     add_test(NAME ${test_name}_valgrind
              COMMAND ${VALGRIND_EXECUTABLE}
                      --leak-check=full
-                     --track-origins=yes
                      --error-exitcode=1
                      --undef-value-errors=no
                      --partial-loads-ok=yes

@@ -1,4 +1,5 @@
 #include "scene_serializer.h"
+#include "coord_convert.h"
 
 std::string SceneSerializer::serialize(const MD_Scene&           scene,
                                        const MD_Camera&          camera,
@@ -30,12 +31,6 @@ std::string SceneSerializer::f(float v) {
     return s.str();
 }
 
-// blocks
-
-static Vec3f toRTCoords(const Vec3f& v) {
-    return Vec3f(v.x, v.z, -v.y);
-}
-
 void SceneSerializer::writeSettings(std::ostringstream& o,
                                     const SerializerSettings& s) {
     o << "setting {\n"
@@ -56,9 +51,9 @@ void SceneSerializer::writeCamera(std::ostringstream& o, const MD_Camera& cam) {
     Vec3f up     = cam.getUp();
 
     o << "camera {\n"
-      << "    position "       << v3(toRTCoords(pos))     << "\n"
-      << "    lookat "         << v3(toRTCoords(lookat))      << "\n"
-      << "    up_view "        << v3(toRTCoords(up))          << "\n"
+      << "    position "       << v3(MDtoRT::point(pos))     << "\n"
+      << "    lookat "         << v3(MDtoRT::point(lookat))      << "\n"
+      << "    up_view "        << v3(MDtoRT::point(up))          << "\n"
       << "    vfov "           << f(cam.getFov()) << "\n"
       << "    defocus_angle "  << "0.0\n"
       << "    focus_distance " << "10.0\n"
@@ -128,7 +123,7 @@ void SceneSerializer::writeLights(std::ostringstream& o, const MD_Scene& scene) 
         if (!light) continue;
         o << "light {\n"
           << "    type point\n"
-          << "    position "  << v3(toRTCoords(light->getPosition())) << "\n"
+          << "    position "  << v3(MDtoRT::point(light->getPosition())) << "\n"
           << "    color "     << v3(Vec3f(light->getColor().r,
                                           light->getColor().g,
                                           light->getColor().b)) << "\n"

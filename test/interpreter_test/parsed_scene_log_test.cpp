@@ -3,7 +3,7 @@
 #include "interpreter/scene_descriptor_logger.h"
 
 int main() {
-    Lexer lex(ROOT_DIR "test/interpretor_test/lex_test_code.lnt");
+    Lexer lex(ROOT_DIR "test/interpreter_test/lex_test_code.lnt");
     lex.tokenize();
     Parser parser(lex.getTokens());
     SceneDescriptor sc = parser.parse();

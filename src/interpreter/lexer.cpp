@@ -215,7 +215,7 @@ void Lexer::regressionTest() {
         }
     };
 
-    const std::string tmpPath = "__lexer_test_tmp__.rts";
+    const std::string tmpPath = "__lexer_test_tmp__.lnt";
     const std::string sep(60, '-');
     int passed = 0, failed = 0;
 

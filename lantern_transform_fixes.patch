@@ -1,0 +1,302 @@
+diff --git a/src/interpreter/scene_descriptor.h b/src/interpreter/scene_descriptor.h
+index 2620567..4a687ad 100644
+--- a/src/interpreter/scene_descriptor.h
++++ b/src/interpreter/scene_descriptor.h
+@@ -157,7 +157,7 @@ struct ObjectDescriptor {
+     ObjectDescriptor& setScale(const Vec3d& v)              { scale = v;       return *this; }
+ 
+     /// @brief Sets whether the shape is capped.
+-    ObjectDescriptor& setCapped(bool capped)                { capped = true;   return *this; }
++    ObjectDescriptor& setCapped(bool _capped)               { capped = _capped; return *this; }
+ };
+ 
+ /// @brief Stores one light description.
+diff --git a/src/math/TRS_transform.h b/src/math/TRS_transform.h
+index 9ddd8ae..8d245f6 100644
+--- a/src/math/TRS_transform.h
++++ b/src/math/TRS_transform.h
+@@ -51,9 +51,9 @@ template <typename T> class TRSTransform {
+         /// @brief Builds the inverse matrix directly for ray tracing.
+         Mat4<T> buildInverse() const {
+             Mat4<T> iS  = Mat4<T>::inverseScale(trs.scale);
+-            Mat4<T> iRx = Mat4<T>::rotationX(-trs.rotation.x);
+-            Mat4<T> iRy = Mat4<T>::rotationY(-trs.rotation.y);
+-            Mat4<T> iRz = Mat4<T>::rotationZ(-trs.rotation.z);
++            Mat4<T> iRx = Mat4<T>::rotationX(deg2rad(-trs.rotation.x));
++            Mat4<T> iRy = Mat4<T>::rotationY(deg2rad(-trs.rotation.y));
++            Mat4<T> iRz = Mat4<T>::rotationZ(deg2rad(-trs.rotation.z));
+             Mat4<T> iT  = Mat4<T>::inverseTranslation(trs.translation);
+             return iS * iRx * iRy * iRz * iT;
+         }
+@@ -69,10 +69,14 @@ template <typename T> class TRSTransform {
+         /// @brief Recomputes matrices only if transform values changed.
+         void recompute() const {
+             if (!changed) return;
++            // Rotation order is Rz * Ry * Rx (same as Mat4::TRS used by the modeler).
++            // The inverse below is S^-1 * Rx^-1 * Ry^-1 * Rz^-1 * T^-1, which is only the
++            // true inverse of this exact order. Keep forward and inverse in sync, or
++            // rotations about 2+ axes produce a wrong inverse (objects clipped/vanishing).
+             mat = Mat4<T>::translation(trs.translation)
+-                * Mat4<T>::rotationX(deg2rad(trs.rotation.x))
+-                * Mat4<T>::rotationY(deg2rad(trs.rotation.y))
+                 * Mat4<T>::rotationZ(deg2rad(trs.rotation.z))
++                * Mat4<T>::rotationY(deg2rad(trs.rotation.y))
++                * Mat4<T>::rotationX(deg2rad(trs.rotation.x))
+                 * Mat4<T>::scale(trs.scale);
+ 
+             mat_inv = Mat4<T>::inverseScale(trs.scale)
+diff --git a/src/modeling/MD_Object.cpp b/src/modeling/MD_Object.cpp
+index 32d319e..18ed934 100644
+--- a/src/modeling/MD_Object.cpp
++++ b/src/modeling/MD_Object.cpp
+@@ -1,6 +1,7 @@
+ #include <glad/glad.h>
+ #include "MD_Object.h"
+ #include "math/TRS_data.h"
++#include "md_to_rt_transform.h"
+ 
+ MD_Object::MD_Object(const std::string& _name, MD_Shape* _shape, MD_Material* _material, const TRSDataf& _trsData)
+     : name(_name), shape(_shape), material(_material), trs(_trsData)
+@@ -13,13 +14,13 @@ Mat4f MD_Object::getTransformMatrix() const {
+ std::string MD_Object::serialize() const {
+     std::string mat_ref = material ? material->getName() : "default_mat";
+ 
+-    // Convert from MD (OpenGL Y-up, +Z forward) to RT (Y-up, Z-depth)
+-    // RT.x =  MD.x
+-    // RT.y =  MD.z
+-    // RT.z = -MD.y
+-    Vec3f rt_translation = { trs.translation.x,  trs.translation.z, -trs.translation.y };
+-    Vec3f rt_rotation    = { trs.rotation.x,      trs.rotation.z,   -trs.rotation.y    };
+-    Vec3f rt_scale       = { trs.scale.x,         trs.scale.z,       trs.scale.y       };
++    // Convert the modeler transform to the ray tracer one. The world remap
++    // (x, y, z) -> (x, z, -y) is the same as for the camera and lights; see
++    // mdToRtTransform for why rotation/scale can't be remapped per component.
++    const TRSDatad rt = mdToRtTransform(trs);
++    const Vec3d rt_translation = rt.translation;
++    const Vec3d rt_rotation    = rt.rotation;
++    const Vec3d rt_scale       = rt.scale;
+ 
+     std::string result = "object {\n";
+     result += "    name "         + name + "\n";
+diff --git a/src/modeling/MD_Scene.cpp b/src/modeling/MD_Scene.cpp
+index 94d32f3..f47196a 100644
+--- a/src/modeling/MD_Scene.cpp
++++ b/src/modeling/MD_Scene.cpp
+@@ -12,7 +12,16 @@ MD_Scene::~MD_Scene() {
+ }
+ 
+ MD_Object* MD_Scene::createObject(const std::string& _name, MD_Shape* _shape, const TRSDataf& _transform, MD_Material* _mat) {
+-    MD_Object* obj = new MD_Object(_name, _shape, _mat, _transform);
++    // The .lnt parser stores objects in a map keyed by name, so duplicate names would
++    // silently collapse into one object at render time. Keep names unique.
++    std::string unique_name = _name;
++    for (int n = 2; ; ++n) {
++        bool taken = false;
++        for (const auto* o : objects) if (o->name == unique_name) { taken = true; break; }
++        if (!taken) break;
++        unique_name = _name + "_" + std::to_string(n);
++    }
++    MD_Object* obj = new MD_Object(unique_name, _shape, _mat, _transform);
+     objects.push_back(obj);
+     return obj;
+ }
+diff --git a/src/modeling/md_to_rt_transform.h b/src/modeling/md_to_rt_transform.h
+new file mode 100644
+index 0000000..3d33fe9
+--- /dev/null
++++ b/src/modeling/md_to_rt_transform.h
+@@ -0,0 +1,61 @@
++#ifndef MD_TO_RT_TRANSFORM_H
++#define MD_TO_RT_TRANSFORM_H
++
++#include <algorithm>
++#include <cmath>
++
++#include "math/mat4.h"
++#include "math/TRS_data.h"
++#include "math/vec3.h"
++
++/// @brief Converts a modeler object transform into the transform the ray tracer expects.
++///
++/// The serializer maps the modeler world into the ray tracer world with the rigid
++/// rotation P:  (x, y, z) -> (x, z, -y)  (used for the camera and lights too).
++/// For an object with modeler matrix M_md = T * R * S, the ray tracer matrix must be
++///
++///     M_rt = P * M_md = T(P t) * (P * R) * S
++///
++/// because the unit shapes (cylinder/cone along local Y, etc.) are defined the same way
++/// in both programs. So the translation is remapped, the scale is kept as is, and the
++/// rotation is the matrix product P * R, converted back to Euler angles (degrees, order
++/// Rz * Ry * Rx, matching TRSTransform). Remapping Euler angles component by component
++/// (and swapping scale axes) is only valid for single-axis rotations and symmetric shapes.
++///
++/// The rotation matrix is built with the modeler's own Mat4::TRS, so the result matches
++/// whatever the modeler draws, independently of the unit its rotation values are in.
++inline TRSDatad mdToRtTransform(const TRSDataf& md) {
++    // Pure rotation exactly as the modeler computes it
++    const Mat4f R = Mat4f::TRS(Vec3f(0.f, 0.f, 0.f), md.rotation, Vec3f(1.f, 1.f, 1.f));
++
++    // R_rt = P * R_md   with P = [[1,0,0],[0,0,1],[0,-1,0]]
++    double m[3][3];
++    for (int j = 0; j < 3; ++j) {
++        m[0][j] =  double(R(0, j));
++        m[1][j] =  double(R(2, j));
++        m[2][j] = -double(R(1, j));
++    }
++
++    // Euler extraction for R = Rz(c) * Ry(b) * Rx(a)
++    double a, b, c;
++    b = std::asin(std::clamp(-m[2][0], -1.0, 1.0));
++    if (std::abs(m[2][0]) < 0.999999) {
++        a = std::atan2(m[2][1], m[2][2]);
++        c = std::atan2(m[1][0], m[0][0]);
++    } else {
++        // gimbal lock: only a - c (or a + c) is defined, put it all in a
++        c = 0.0;
++        a = std::atan2(-m[1][2], m[1][1]);
++    }
++    const double rad2deg = 180.0 / M_PI;
++
++    TRSDatad rt;
++    rt.translation = Vec3d(double(md.translation.x),
++                           double(md.translation.z),
++                          -double(md.translation.y));
++    rt.rotation    = Vec3d(a * rad2deg, b * rad2deg, c * rad2deg);
++    rt.scale       = Vec3d(double(md.scale.x), double(md.scale.y), double(md.scale.z));
++    return rt;
++}
++
++#endif
+diff --git a/test/math_test/trs_transform_test.cpp b/test/math_test/trs_transform_test.cpp
+new file mode 100644
+index 0000000..c175a30
+--- /dev/null
++++ b/test/math_test/trs_transform_test.cpp
+@@ -0,0 +1,55 @@
++#include <iostream>
++#include <cassert>
++#include <cmath>
++
++#include "math/TRS_transform.h"
++
++// Regression test: the matrix the ray tracer uses to bring rays into object space
++// (getInverse) must be the true inverse of the matrix used for bounding boxes and hit
++// points (getMatrix), for ANY rotation, including rotations about 2+ axes.
++
++static double maxDeviationFromIdentity(const Mat4d& a, const Mat4d& b) {
++    Mat4d p = a * b;
++    double e = 0.0;
++    for (int i = 0; i < 4; ++i)
++        for (int j = 0; j < 4; ++j)
++            e = std::max(e, std::abs(p(i, j) - (i == j ? 1.0 : 0.0)));
++    return e;
++}
++
++int main() {
++    std::cout << "======== TRS TRANSFORM REGRESSION TEST ========\n";
++
++    const double rots[][3] = {
++        {0, 0, 0}, {45, 0, 0}, {0, 45, 0}, {0, 0, 45},
++        {30, 40, 0}, {0, 40, 50}, {30, 0, 50}, {30, 40, 50},
++        {90, 45, 30}, {120, 60, 150}, {-70, 200, 15}, {10, 80, 10},
++    };
++
++    for (const auto& r : rots) {
++        TRSTransformd t;
++        t.setTranslation({1.0, -2.0, 3.0});
++        t.setScale({2.0, 0.5, 1.5});
++        t.setRotation({r[0], r[1], r[2]});
++
++        assert(maxDeviationFromIdentity(t.getMatrix(), t.getInverse())   < 1e-9);
++        assert(maxDeviationFromIdentity(t.getMatrix(), t.buildInverse()) < 1e-9);
++    }
++    std::cout << "M * M^-1 == I for single and multi-axis rotations\n";
++
++    // Forward order must be Rz * Ry * Rx (same convention as the modeler's Mat4::TRS)
++    {
++        const double deg = 35.0, rad = deg * M_PI / 180.0;
++        TRSTransformd t;
++        t.setRotation({deg, 2 * deg, -deg});
++        Mat4d expected = Mat4d::rotationZ(-rad) * Mat4d::rotationY(2 * rad) * Mat4d::rotationX(rad);
++        const Mat4d& got = t.getMatrix();
++        for (int i = 0; i < 4; ++i)
++            for (int j = 0; j < 4; ++j)
++                assert(std::abs(got(i, j) - expected(i, j)) < 1e-12);
++    }
++    std::cout << "Rotation order is Rz * Ry * Rx\n";
++
++    std::cout << "All TRS transform tests passed\n";
++    return 0;
++}
+diff --git a/test/modeling_test/md_to_rt_transform_test.cpp b/test/modeling_test/md_to_rt_transform_test.cpp
+new file mode 100644
+index 0000000..1918b49
+--- /dev/null
++++ b/test/modeling_test/md_to_rt_transform_test.cpp
+@@ -0,0 +1,66 @@
++#include <iostream>
++#include <cassert>
++#include <cmath>
++
++#include "modeling/md_to_rt_transform.h"
++#include "math/TRS_transform.h"
++#include "math/point3.h"
++
++// Regression test for the modeler -> ray tracer transform conversion.
++// For every local point q of a unit shape:
++//     P * (M_md * q)  ==  M_rt * q
++// where M_md is what the modeler draws (Mat4f::TRS), P is the world remap
++// (x, y, z) -> (x, z, -y) used for camera/lights, and M_rt is what the ray tracer builds
++// from the serialized translate/rotate/scale values. Points (not vectors) are used so the
++// translation is checked too. Includes multi-axis rotations and gimbal-lock cases.
++
++int main() {
++    std::cout << "======== MD -> RT TRANSFORM TEST ========\n";
++
++    const float rots[][3] = {
++        {0, 0, 0}, {0.5f, 0, 0}, {0, 0.7f, 0}, {0, 0, 1.1f},
++        {0.4f, 0.6f, 0}, {0.3f, 0.5f, 0.9f}, {1.2f, -0.8f, 2.5f},
++        {-2.0f, 1.0f, 0.1f}, {0.0f, float(M_PI / 2), 0.0f}, {0.3f, float(M_PI / 2), 0.2f},
++        {0.0f, 0.0f, float(M_PI / 2)}, {float(M_PI / 2), 0.0f, 0.0f},
++    };
++
++    // Points on/around the unit shapes: bbox corners, axis end points, a few more
++    const double pts[][3] = {
++        {1,1,1}, {-1,1,1}, {1,-1,1}, {1,1,-1}, {-1,-1,-1},
++        {0,1,0}, {0,-1,0}, {1,0,0}, {0,0,1}, {0.3,-0.7,0.2},
++    };
++
++    double worst = 0.0;
++    for (const auto& r : rots) {
++        TRSDataf md;
++        md.translation = Vec3f(1.5f, -2.0f, 0.7f);
++        md.scale       = Vec3f(0.6f, 2.0f, 1.3f);
++        md.rotation    = Vec3f(r[0], r[1], r[2]);
++
++        // modeler matrix, as drawn
++        Mat4f M_md = Mat4f::TRS(md.translation, md.rotation, md.scale);
++
++        // ray tracer matrix from the serialized values
++        TRSDatad rt = mdToRtTransform(md);
++        TRSTransformd tr;
++        tr.setTranslation(rt.translation);
++        tr.setRotation(rt.rotation);
++        tr.setScale(rt.scale);
++        const Mat4d& M_rt = tr.getMatrix();
++
++        for (const auto& q : pts) {
++            Point3f pm = M_md * Point3f(float(q[0]), float(q[1]), float(q[2]));
++            // P * p_md
++            const double ex = pm.x, ey = pm.z, ez = -pm.y;
++            Point3d got = M_rt * Point3d(q[0], q[1], q[2]);
++            const double dx = ex - got.x, dy = ey - got.y, dz = ez - got.z;
++            worst = std::max(worst, std::sqrt(dx * dx + dy * dy + dz * dz));
++        }
++    }
++
++    std::cout << "max deviation (world units): " << worst << "\n";
++    assert(worst < 1e-3);   // float precision in the modeler matrices
++
++    std::cout << "MD -> RT transform test passed\n";
++    return 0;
++}

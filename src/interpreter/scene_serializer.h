@@ -24,6 +24,7 @@ struct SerializerSettings {
     bool threaded = false; ///< True if threaded rendering should be used.
 };
 
+
 /// @brief Turns the current modeling scene into a text scene description.
 class SceneSerializer {
 public:
