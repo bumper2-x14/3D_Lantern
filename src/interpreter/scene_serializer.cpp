@@ -11,6 +11,18 @@ std::string SceneSerializer::serialize(const MD_Scene&           scene,
     writeCamera   (out, camera);
     writeTextures (out, shared);
     writeMaterials(out, modeling, shared);
+    // The scene's built-in default material is not in the ModelingResources registry,
+    // so it is never written above. Objects created with it reference "default_mat";
+    // without this block the interpreter reports "missing material" and drops them.
+    if (scene.default_material
+        && modeling.getMaterials().count(scene.default_material->getName()) == 0) {
+        Color c = scene.default_material->getColor();
+        out << "material {\n"
+            << "    name " << scene.default_material->getName() << "\n"
+            << "    type lambertian\n"
+            << "    color " << c.r << " " << c.g << " " << c.b << "\n"
+            << "}\n\n";
+    }
     writeObjects  (out, scene);
     writeLights   (out, scene);
     return out.str();

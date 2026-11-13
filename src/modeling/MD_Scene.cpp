@@ -12,7 +12,16 @@ MD_Scene::~MD_Scene() {
 }
 
 MD_Object* MD_Scene::createObject(const std::string& _name, MD_Shape* _shape, const TRSDataf& _transform, MD_Material* _mat) {
-    MD_Object* obj = new MD_Object(_name, _shape, _mat, _transform);
+    // The .lnt parser stores objects in a map keyed by name, so duplicate names would
+    // silently collapse into one object at render time. Keep names unique.
+    std::string unique_name = _name;
+    for (int n = 2; ; ++n) {
+        bool taken = false;
+        for (const auto* o : objects) if (o->name == unique_name) { taken = true; break; }
+        if (!taken) break;
+        unique_name = _name + "_" + std::to_string(n);
+    }
+    MD_Object* obj = new MD_Object(unique_name, _shape, _mat, _transform);
     objects.push_back(obj);
     return obj;
 }

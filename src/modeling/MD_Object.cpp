@@ -1,7 +1,7 @@
 #include <glad/glad.h>
 #include "MD_Object.h"
 #include "math/TRS_data.h"
-#include "interpreter/coord_convert.h"
+#include "md_to_rt_transform.h"
 
 MD_Object::MD_Object(const std::string& _name, MD_Shape* _shape, MD_Material* _material, const TRSDataf& _trsData)
     : name(_name), shape(_shape), material(_material), trs(_trsData)
@@ -31,15 +31,13 @@ inline static Vec3f extractEulerXYZ_deg(const Mat4f& R) {
 std::string MD_Object::serialize() const {
     std::string mat_ref = material ? material->getName() : "default_mat";
 
-    Vec3f rt_translation = MDtoRT::point(trs.translation);
-    Vec3f rt_scale = trs.scale;
-
-    static const Mat4f B = MDtoRT::linear();
-    Mat4f R_md = Mat4f::rotationZ(trs.rotation.z)
-               * Mat4f::rotationY(trs.rotation.y)
-               * Mat4f::rotationX(trs.rotation.x);
-    Mat4f R_rt = B * R_md * B.transpose();
-    Vec3f rt_rotation = extractEulerXYZ_deg(R_rt); // radians — confirm RT parser expects radians here
+    // Convert the modeler transform to the ray tracer one. The world remap
+    // (x, y, z) -> (x, z, -y) is the same as for the camera and lights; see
+    // mdToRtTransform for why rotation/scale can't be remapped per component.
+    const TRSDatad rt = mdToRtTransform(trs);
+    const Vec3d rt_translation = rt.translation;
+    const Vec3d rt_rotation    = rt.rotation;
+    const Vec3d rt_scale       = rt.scale;
 
     std::string result = "object {\n";
     result += "    name "         + name + "\n";

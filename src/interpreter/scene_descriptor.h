@@ -157,7 +157,7 @@ struct ObjectDescriptor {
     ObjectDescriptor& setScale(const Vec3d& v)              { scale = v;       return *this; }
 
     /// @brief Sets whether the shape is capped.
-    ObjectDescriptor& setCapped(bool capped)                { capped = true;   return *this; }
+    ObjectDescriptor& setCapped(bool _capped)               { capped = _capped; return *this; }
 };
 
 /// @brief Stores one light description.

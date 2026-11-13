@@ -51,9 +51,9 @@ template <typename T> class TRSTransform {
         /// @brief Builds the inverse matrix directly for ray tracing.
         Mat4<T> buildInverse() const {
             Mat4<T> iS  = Mat4<T>::inverseScale(trs.scale);
-            Mat4<T> iRx = Mat4<T>::rotationX(-trs.rotation.x);
-            Mat4<T> iRy = Mat4<T>::rotationY(-trs.rotation.y);
-            Mat4<T> iRz = Mat4<T>::rotationZ(-trs.rotation.z);
+            Mat4<T> iRx = Mat4<T>::rotationX(deg2rad(-trs.rotation.x));
+            Mat4<T> iRy = Mat4<T>::rotationY(deg2rad(-trs.rotation.y));
+            Mat4<T> iRz = Mat4<T>::rotationZ(deg2rad(-trs.rotation.z));
             Mat4<T> iT  = Mat4<T>::inverseTranslation(trs.translation);
             return iS * iRx * iRy * iRz * iT;
         }
@@ -69,10 +69,14 @@ template <typename T> class TRSTransform {
         /// @brief Recomputes matrices only if transform values changed.
         void recompute() const {
             if (!changed) return;
+            // Rotation order is Rz * Ry * Rx (same as Mat4::TRS used by the modeler).
+            // The inverse below is S^-1 * Rx^-1 * Ry^-1 * Rz^-1 * T^-1, which is only the
+            // true inverse of this exact order. Keep forward and inverse in sync, or
+            // rotations about 2+ axes produce a wrong inverse (objects clipped/vanishing).
             mat = Mat4<T>::translation(trs.translation)
-                * Mat4<T>::rotationX(deg2rad(trs.rotation.x))
-                * Mat4<T>::rotationY(deg2rad(trs.rotation.y))
                 * Mat4<T>::rotationZ(deg2rad(trs.rotation.z))
+                * Mat4<T>::rotationY(deg2rad(trs.rotation.y))
+                * Mat4<T>::rotationX(deg2rad(trs.rotation.x))
                 * Mat4<T>::scale(trs.scale);
 
             mat_inv = Mat4<T>::inverseScale(trs.scale)
