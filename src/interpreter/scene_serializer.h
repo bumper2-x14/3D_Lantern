@@ -3,12 +3,9 @@
 
 #include <string>
 #include <sstream>
-#include <iomanip>
 
 #include "modeling/MD_Scene.h"
 #include "modeling/MD_Camera.h"
-#include "modeling/MD_Material.h"
-#include "modeling/MD_PointLight.h"
 #include "assets/shared_resources.h"
 #include "modeling/modeling_resources.h"
 #include "math/vec3.h"

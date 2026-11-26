@@ -1,10 +1,7 @@
 #ifndef TRANSFORM_H
 #define TRANSFORM_H
 
-#include <iostream>
 #include <cassert>
-#include <chrono>
-
 #include "mat4.h"
 
 /// @brief Stores a transform matrix and its inverse.

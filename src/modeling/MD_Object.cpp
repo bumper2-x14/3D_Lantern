@@ -31,10 +31,10 @@ inline static Vec3f extractEulerXYZ_deg(const Mat4f& R) {
 std::string MD_Object::serialize() const {
     std::string mat_ref = material ? material->getName() : "default_mat";
 
-    // Convert the modeler transform to the ray tracer one. The world remap
-    // (x, y, z) -> (x, z, -y) is the same as for the camera and lights; see
-    // mdToRtTransform for why rotation/scale can't be remapped per component.
-    const TRSDatad rt = mdToRtTransform(trs);
+    // Convert the modeler transform to the ray tracer one. Both are Y-up so the world
+    // is not remapped; only per-shape local differences are corrected. See
+    // mdToRtTransform for details.
+    const TRSDatad rt = mdToRtTransform(trs, shape->type);
     const Vec3d rt_translation = rt.translation;
     const Vec3d rt_rotation    = rt.rotation;
     const Vec3d rt_scale       = rt.scale;

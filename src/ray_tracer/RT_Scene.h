@@ -2,9 +2,7 @@
 #define RT_SCENE_H
 
 #include "RT_Object.h"
-#include "RT_ObjectList.h"
 #include "RT_Light.h"
-#include "math/color.h"
 #include <vector>
 
 /// @brief Stores all objects and lights of the ray tracing scene.

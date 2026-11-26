@@ -3,9 +3,9 @@
 
 #include <cassert>
 #include <ostream>
+#include <type_traits>
 
 #include "vec3.h"
-#include "utility"
 
 /// @brief Represents a 3D point.
 ///        Different from Vec3 because it represents a position, not a direction.
@@ -69,9 +69,12 @@ class Point3 {
             return Vec3<T>(x - p.x, y - p.y, z - p.z);
         }
 
-        /// @brief Multiplies point coordinates by an integer.
-        Point3<T> operator*(int s) const {
-            return Point3<T>(x*s, y*s, z*s);
+        /// @brief Multiplies point coordinates by a scalar.
+        /// @note This used to take an `int`, so `p * 1.5` silently became `p * 1` (and
+        ///       `p * 0.5` became `p * 0`): fractional texture scales were truncated.
+        template <typename S, typename = std::enable_if_t<std::is_arithmetic_v<S>>>
+        Point3<T> operator*(S s) const {
+            return Point3<T>(T(x*s), T(y*s), T(z*s));
         }
 
         // COMPARISON

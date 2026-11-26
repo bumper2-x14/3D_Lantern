@@ -2,7 +2,6 @@
 #define MD_BOX_H
 
 #include "MD_Shape.h"
-#include "assets/vertex.h"
 
 /// @brief Represents a cube shape built procedurally.
 ///        Inherits from MD_Shape and defines its own geometry.

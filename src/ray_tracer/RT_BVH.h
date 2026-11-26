@@ -1,7 +1,6 @@
 #ifndef RT_BVH_H
 #define RT_BVH_H
 
-#include "math/bounding_box.h"
 #include "RT_Object.h"
 #include "RT_ObjectList.h"
 

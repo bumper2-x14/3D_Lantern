@@ -14,7 +14,9 @@ const Token& Parser::peek(int offset) const {
 
 const Token& Parser::next() {
     if (cursor + 1 < tokens.size()) ++cursor;
+#ifdef PARSER_DEBUG
     std::cout<<"Next called -> Current is \n"<< tokens[cursor]<<"\n";
+#endif
     return tokens[cursor];
 }
 

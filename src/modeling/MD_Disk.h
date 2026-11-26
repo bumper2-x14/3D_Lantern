@@ -2,7 +2,6 @@
 #define MD_DISK_H
 
 #include "MD_Shape.h"
-#include "assets/vertex.h"
 
 /// @brief Represents a flat disk (circle) built using a set of segments.
 class MD_Disk : public MD_Shape{

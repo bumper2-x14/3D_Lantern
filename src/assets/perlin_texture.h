@@ -37,6 +37,15 @@ class PerlinTexture : public Texture {
         /// @brief Serializes the texture into LNT format.
         std::string serializeLNT() const override;
 
+        /// @brief Selected procedural style.
+        PerlinClassType getType() const { return type; }
+
+        /// @brief Pattern scale.
+        double getScale() const { return scale; }
+
+        /// @brief Noise generator (tables are shared with the modeler's preview shader).
+        const Perlin& getNoise() const { return noise_gen; }
+
     private:
         Perlin noise_gen; ///< Perlin noise generator.
         double scale; ///< Controls pattern scale.

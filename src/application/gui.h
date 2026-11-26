@@ -6,11 +6,16 @@
 #include "imgui.h"
 #include "controller.h"
 
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+
 #include "modeling/MD_Camera.h"
 #include "modeling/MD_Scene.h"
 #include "assets/shared_resources.h"
 #include "modeling/modeling_resources.h"
-#include "interpreter/interpreter.h"
 #include "ray_tracer/RT_Renderer.h"
 #include "interpreter/scene_serializer.h"
 
@@ -43,7 +48,27 @@ public:
     void setSelectedTool(CtrlMode mode) { selected_tool = mode; }
     CtrlMode getSelectedTool() const { return selected_tool; }
 
+    /// @brief True while a background render is running.
+    bool isRendering() const { return job && !job->finished.load(); }
+
 private:
+    /// @brief State of one background render. The worker thread owns the Interpreter
+    ///        (and therefore the renderer); the UI only touches the atomics.
+    struct RenderJob {
+        std::thread worker;
+        std::atomic<bool> finished {false};
+        std::atomic<bool> cancel {false};
+        std::mutex mtx;                  ///< guards `renderer`
+        RT_Renderer* renderer = nullptr; ///< valid only while set; cleared (under mtx) before it is destroyed
+        std::string output;
+        std::string error;      ///< written by the worker before `finished`
+        bool saved = false;     ///< written by the worker before `finished`
+    };
+
+    void startRender(const std::string& lnt);
+    void cancelRender();
+    void reapRender();
+
     SDL_Window* window = nullptr;
     SDL_GLContext gl_context = nullptr;
     int width = 0;
@@ -59,12 +84,17 @@ private:
         ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoCollapse |
-        ImGuiWindowFlags_NoBringToFrontOnFocus; 
+        ImGuiWindowFlags_NoTitleBar |
+        ImGuiWindowFlags_NoBringToFrontOnFocus;
 
     SerializerSettings render_settings;
     char render_output[256] = "render.ppm";
     char scene_output[256] = "scene.lnt";
     bool render_threaded = true;
+
+    std::unique_ptr<RenderJob> job;
+    std::string status_message;   ///< last render/save result shown in the status bar
+    float status_message_time = 0.f;
 };
 
 #endif

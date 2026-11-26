@@ -11,7 +11,6 @@
 
 #include <glad/glad.h>
 #include <SDL2/SDL.h>
-#include <iostream>
 #include "gui.h"
 
 
@@ -55,10 +54,15 @@ private:
     int viewport_h = 0;
 
     // Panels expressed as fractions of the display size
-    static constexpr float kTopPanelFrac    = 0.1f; // ~4% of height  (toolbar)
-    static constexpr float kBottomPanelFrac = 0.08f; // ~4% of height  (status bar)
-    static constexpr float kLeftPanelFrac   = 0.07f; // ~12% of width  (outliner)
-    static constexpr float kRightPanelFrac  = 0.20f; // ~20% of width  (properties)
+    static constexpr float kTopPanelFrac    = 0.07f; // toolbar
+    static constexpr float kBottomPanelFrac = 0.04f; // status bar
+    static constexpr float kLeftPanelFrac   = 0.13f; // add panel
+    static constexpr float kRightPanelFrac  = 0.22f; // inspector
+    // minimum sizes in pixels so the UI stays usable on small windows
+    static constexpr int kMinTopPanel = 56;
+    static constexpr int kMinBottomPanel = 34;
+    static constexpr int kMinLeftPanel = 230;
+    static constexpr int kMinRightPanel = 330;
 
     int panel_top = 0; // derived in constructor / updateViewport
     int panel_bottom = 0;

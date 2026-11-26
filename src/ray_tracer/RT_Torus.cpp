@@ -1,7 +1,6 @@
 #include <cmath>
 #include <algorithm>
 #include <cassert>
-#include <iostream>
 #include "RT_Torus.h"
 
 // tiny local polynomial solvers (no external deps)

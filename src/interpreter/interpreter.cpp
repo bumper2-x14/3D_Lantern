@@ -1,5 +1,8 @@
 #include "interpreter.h"
 
+#include "lexer.h"
+#include "parser.h"
+
 #include "ray_tracer/RT_Sphere.h"
 #include "ray_tracer/RT_Cylinder.h"
 #include "ray_tracer/RT_Cone.h"

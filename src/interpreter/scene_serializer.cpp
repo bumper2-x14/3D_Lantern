@@ -1,5 +1,5 @@
+#include <iomanip>
 #include "scene_serializer.h"
-#include "coord_convert.h"
 
 std::string SceneSerializer::serialize(const MD_Scene&           scene,
                                        const MD_Camera&          camera,
@@ -63,9 +63,9 @@ void SceneSerializer::writeCamera(std::ostringstream& o, const MD_Camera& cam) {
     Vec3f up     = cam.getUp();
 
     o << "camera {\n"
-      << "    position "       << v3(MDtoRT::point(pos))     << "\n"
-      << "    lookat "         << v3(MDtoRT::point(lookat))      << "\n"
-      << "    up_view "        << v3(MDtoRT::point(up))          << "\n"
+      << "    position "       << v3(pos)     << "\n"
+      << "    lookat "         << v3(lookat)  << "\n"
+      << "    up_view "        << v3(up)      << "\n"
       << "    vfov "           << f(cam.getFov()) << "\n"
       << "    defocus_angle "  << "0.0\n"
       << "    focus_distance " << "10.0\n"
@@ -112,7 +112,7 @@ void SceneSerializer::writeMaterials(std::ostringstream&      o,
                 break;
             }
             case MD_Material::MatType::SPECULAR: {
-                float fuzz = 1.0f - std::min(mat->getShininess() / 128.f, 1.f);
+                float fuzz = std::sqrt(2.0f / (mat->getShininess() + 2.0f));
                 Color c = mat->getColor();
                 o << "    type metallic\n"
                   << "    color " << c.r << " " << c.g << " " << c.b << "\n"
@@ -135,7 +135,7 @@ void SceneSerializer::writeLights(std::ostringstream& o, const MD_Scene& scene) 
         if (!light) continue;
         o << "light {\n"
           << "    type point\n"
-          << "    position "  << v3(MDtoRT::point(light->getPosition())) << "\n"
+          << "    position "  << v3(light->getPosition()) << "\n"
           << "    color "     << v3(Vec3f(light->getColor().r,
                                           light->getColor().g,
                                           light->getColor().b)) << "\n"

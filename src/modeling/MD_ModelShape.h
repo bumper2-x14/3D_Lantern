@@ -3,7 +3,6 @@
 
 #include "MD_Shape.h"
 #include "assets/mesh_data.h"
-#include "assets/model.h" 
 
 /// @brief Shape that wraps an already existing mesh (usually loaded from a model file).
 ///        Instead of generating geometry, it uses provided mesh data.

@@ -1,9 +1,9 @@
+#include <algorithm>
 #include "Window.h"
 #include "modeling/MD_Renderer.h"
 #include "modeling/MD_Shader.h"
 #include "modeling/MD_Scene.h"
 #include "controller.h"
-#include "interpreter/scene_serializer.h"
 
 void Window::sdlSetAttributes() {
     // SDL_Init is called once here; don't call it again in the constructor.
@@ -39,10 +39,10 @@ Window::Window(const std::string& name, int x, int y)
     SDL_GL_GetDrawableSize(win, &width, &height);
 
     // Derive panel dimensions from the actual pixel resolution.
-    panel_top = static_cast<int>(height * kTopPanelFrac);
-    panel_bottom = static_cast<int>(height * kBottomPanelFrac);
-    panel_left = static_cast<int>(width  * kLeftPanelFrac);
-    panel_right = static_cast<int>(width  * kRightPanelFrac);
+    panel_top = std::max(kMinTopPanel, static_cast<int>(height * kTopPanelFrac));
+    panel_bottom = std::max(kMinBottomPanel, static_cast<int>(height * kBottomPanelFrac));
+    panel_left = std::max(kMinLeftPanel, static_cast<int>(width * kLeftPanelFrac));
+    panel_right = std::max(kMinRightPanel, static_cast<int>(width * kRightPanelFrac));
 }
 
 Window::~Window() {
@@ -110,10 +110,10 @@ void Window::winRun(GUI& gui, Controller& controller,
                 SDL_GL_GetDrawableSize(win, &width, &height);
                 int lw, lh;
                 SDL_GetWindowSize(win, &lw, &lh);
-                panel_top = static_cast<int>(height * kTopPanelFrac);
-                panel_bottom = static_cast<int>(height * kBottomPanelFrac);
-                panel_left = static_cast<int>(width  * kLeftPanelFrac);
-                panel_right = static_cast<int>(width  * kRightPanelFrac);
+                panel_top = std::max(kMinTopPanel, static_cast<int>(height * kTopPanelFrac));
+                panel_bottom = std::max(kMinBottomPanel, static_cast<int>(height * kBottomPanelFrac));
+                panel_left = std::max(kMinLeftPanel, static_cast<int>(width * kLeftPanelFrac));
+                panel_right = std::max(kMinRightPanel, static_cast<int>(width * kRightPanelFrac));
                 updateViewport();
                 gui.resize(lw, lh, panel_bottom, panel_top, panel_left, panel_right);
                 camera.setAspect(static_cast<float>(viewport_w) / viewport_h);

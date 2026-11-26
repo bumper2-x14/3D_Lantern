@@ -1,17 +1,12 @@
 #ifndef RT_RENDERER_H
 #define RT_RENDERER_H
 
-#include <vector>
-#include <fstream>
-#include <thread>
+#include <atomic>
 
 #include "RT_Scene.h"
 #include "RT_Camera.h"
 #include "RT_Object.h"
-#include "RT_ObjectList.h"
-#include "RT_Light.h"
 #include "math/color.h"
-#include "RT_BVH.h"
 
 /// @brief Main ray tracing renderer.
 ///        Handles rendering loop, sampling and output.
@@ -39,6 +34,18 @@ class RT_Renderer {
         /// @brief Starts rendering (single or multi-threaded).
         void render(bool threaded = false);
 
+        /// @brief Total number of pixels to render.
+        int totalPixels() const { return img_width * img_height; }
+
+        /// @brief Pixels finished so far (safe to read from another thread while rendering).
+        int pixelsDone() const { return progress_px.load(std::memory_order_relaxed); }
+
+        /// @brief Asks a running render to stop as soon as possible (safe from any thread).
+        void requestCancel() { cancel_flag.store(true); }
+
+        /// @brief True if the last render was stopped by requestCancel().
+        bool wasCancelled() const { return cancel_flag.load(); }
+
         /// @brief Writes the rendered image to a PPM file.
         void writePPM(const std::string& path) const;
 
@@ -57,6 +64,8 @@ class RT_Renderer {
         int sqrt_spp; ///< sqrt(samples per pixel) (for stratified sampling).
         double sample_scale; ///< Scale factor for averaging samples.
         RT_Scene* scene = nullptr; ///< Scene to render.
+        std::atomic<int> progress_px {0}; ///< Pixels rendered so far.
+        std::atomic<bool> cancel_flag {false}; ///< Set to abort the render.
 
         /// @brief Traces a ray recursively.
         Color traceRay(const Rayd& ray, int recursive_depth, RT_Object* accel) const; 

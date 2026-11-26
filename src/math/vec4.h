@@ -2,11 +2,8 @@
 #define VEC4_H
 
 #include <cassert>
-#include <iostream>
-#include <chrono>
 #include <cmath>
 
-#include "utility"
 
 /// @brief Simple 4D vector class.
 ///        Mainly used for homogeneous coordinates and matrix operations.

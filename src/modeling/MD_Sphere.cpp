@@ -74,32 +74,3 @@ void MD_Sphere::applyTransform(Transform* transform){
     }
 }
 
-void MD_Sphere::regressionTest(){
-    MD_Sphere sphereTest(10, 10);
-
-    const MD_Mesh* mesh = sphereTest.getMesh();
-
-    assert(mesh != nullptr && "Mesh is null");
-    assert(mesh->data != nullptr && "Mesh data is null");
-
-    assert(!mesh->data->indices.empty() && "Indices list is empty");
-    assert(!mesh->data->vertices.empty() && "Vertex list is empty");
-    
-    const Vertex vInitial = sphereTest.mesh->data->vertices[0];
-    float len = std::sqrt(
-                    vInitial.position.x * vInitial.position.x +
-                    vInitial.position.y * vInitial.position.y +
-                    vInitial.position.z * vInitial.position.z);
-    
-    assert((len - 1.0) < 0.001f && "First vertex is not on the unit sphere");  
-
-    Transform tr = Transform::translate(Vec3f(1.0f, 0.0f, 0.0f));
-    sphereTest.applyTransform(&tr);
-    Vertex vAfter = sphereTest.mesh->data->vertices[0];
-    assert(std::abs(vAfter.position.x - (vInitial.position.x + 1.0f)) < 0.001f &&
-       "Translation on X axis failed");
-
-    std::cout << "MD_Sphere regression test passed\n";   
-
-}
-

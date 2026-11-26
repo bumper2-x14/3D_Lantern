@@ -1,6 +1,8 @@
 #include <iostream>
 #include <cassert>
 #include <iomanip>
+#include <thread>
+#include <fstream>
 
 #include "RT_Renderer.h"
 #include "math/utility.h"
@@ -9,14 +11,13 @@
 RT_Renderer::RT_Renderer(int _width, double _aspect_ratio, int _samples_per_pixel, int _depth):
     camera(nullptr), scene(nullptr), background(Color(0,0,0)),img_width(_width), 
     aspect_ratio(_aspect_ratio), sample_per_pixel(_samples_per_pixel), depth(_depth) {
-        
         // Height is calculated from width and aspect ratio of image
         img_height = int(img_width / aspect_ratio);
         img_height = (img_height < 1) ? 1 : img_height; 
 
         sqrt_spp = int(std::sqrt(sample_per_pixel));
         sample_scale = 1.0 / (sqrt_spp * sqrt_spp);
-    
+
         // Allocate image buffer by the given width and height
         img_buffer = new Color[img_width * img_height];
 }
@@ -63,7 +64,7 @@ Color RT_Renderer::traceRay(const Rayd& ray, int recursive_depth, RT_Object* acc
                 }
                 break;
             }
-            
+
             case DIRECTIONALLIGHT: {
                 // Shadow ray shoots infinitely far in the light direction
                 // so dist is infinity — any hit blocks the light
@@ -96,8 +97,9 @@ void RT_Renderer::singleThreadRender() {
 
     int total = img_height * img_width;
     int done = 0;
+    progress_px.store(0);
 
-    for (int j = 0; j < img_height; j++){
+    for (int j = 0; j < img_height && !cancel_flag.load(std::memory_order_relaxed); j++){
         for (int i = 0; i < img_width; i++){
             Color pix_color(0.0, 0.0 ,0.0);
             for (int inner_j = 0; inner_j < sqrt_spp; inner_j++){
@@ -109,14 +111,16 @@ void RT_Renderer::singleThreadRender() {
             img_buffer[j * img_width + i] = sample_scale * pix_color;
             done++;
         }
+        progress_px.store(done, std::memory_order_relaxed);
         std::cout << "\rRendering: " 
                   << std::fixed << std::setprecision(1)
                   << (100.0 * done / total) << "% "
                   << "(" << done << "/" << total << " px)"
                   << std::flush;
     }
-        
-    std::cout << "\nDone.\n";
+
+    delete accelerated;
+    std::cout << (cancel_flag.load() ? "\nCancelled.\n" : "\nDone.\n");
 }
 
 // in case a memory leak is detected it sould be from accelerated
@@ -138,7 +142,8 @@ void RT_Renderer::multiThreadRender() {
     std::clog<<"Rendering with "<< thread_count <<" threads...\n";
 
     int total = img_height * img_width;
-    std::atomic<int> done {0};
+    std::atomic<int>& done = progress_px;
+    done.store(0);
     std::atomic<bool>finished{false};
 
     std::thread prog_monitor([&]() {
@@ -148,16 +153,17 @@ void RT_Renderer::multiThreadRender() {
                       << (100.0 * d / total) << "%" << std::flush;
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
-        std::cout << "\rRendering: 100.0%\nDone.\n";
+        if (cancel_flag.load()) std::cout << "\nCancelled.\n";
+        else std::cout << "\rRendering: 100.0%\nDone.\n";
     });
-    
+
     for (int t = 0; t < thread_count; t++){
         int start_y = t * row_per_thread;
         int end_y = (t == thread_count-1) ? img_height : start_y + row_per_thread;
 
         threads.emplace_back(&RT_Renderer::renderWorker, this, start_y, end_y, accelerated, std::ref(done));
     }
-    
+
     for (auto& th : threads) {
         th.join();
     }
@@ -170,6 +176,7 @@ void RT_Renderer::multiThreadRender() {
 
 void RT_Renderer::renderWorker(int start_y, int end_y, RT_Object* accel, std::atomic<int>& done) {
     for (int j = start_y; j < end_y; j++){
+        if (cancel_flag.load(std::memory_order_relaxed)) return;
         for (int i = 0; i < img_width; i++){
             Color pix_color (0.0, 0.0, 0.0);
             for (int inner_j = 0; inner_j < sqrt_spp; inner_j++){
@@ -201,78 +208,3 @@ void RT_Renderer::writePPM(const std::string& path) const {
     }
 }
 
-/*
-void RT_Renderer::regressionTest() {
-
-    // --- Stubs ---------------------------------------------------
-    struct NullMaterial : public RT_Material {
-        bool rayScatter(const Rayd&, const RT_Record&, Color&, Rayd&) const override {
-            return false;
-        }
-    };
-
-    struct AlwaysHitObject : public RT_Object {
-        NullMaterial *mat;
-        bool rayIntersect(const Rayd& ray, const Intervald& t, RT_Record& rec) const override {
-            rec.t = (t.min + t.max) / 2.0;
-            rec.p = ray.at(rec.t);
-            rec.material = mat;
-            return true;
-        }
-    };
-    // -------------------------------------------------------------
-
-    // Test constructor initializes correctly
-    RT_Renderer renderer(800, 16.0/9.0, 100, 10);
-    assert(renderer.img_width == 800);
-    assert(renderer.img_height > 0);
-    assert(renderer.img_buffer != nullptr);
-    assert(renderer.camera == nullptr);
-    assert(renderer.scene == nullptr);
-
-    // Test setters
-    RT_Camera cam;
-    renderer.setCamera(&cam);
-    assert(renderer.camera == &cam);
-    RT_ObjectList scene;
-    renderer.setScene(&scene);
-    assert(renderer.scene == &scene);
-    Color bg(0.5, 0.7, 1.0);
-    renderer.setBackground(bg);
-    assert(renderer.background.r == 0.5f);
-    assert(renderer.background.g == 0.7f);
-    assert(renderer.background.b == 1.0f);
-
-    // Test render without camera/scene does not crash
-    RT_Renderer renderer2(100, 16.0/9.0, 4, 10);
-    renderer2.render();
-
-    // Test full render pipeline
-    RT_Camera cam2(
-        Point3d(0, 0,  1),
-        Point3d(0, 0, -1),
-        Vec3d(0, 1, 0),
-        50.0, 0.0, 10.0
-    );
-
-    AlwaysHitObject obj;
-    RT_ObjectList scene2;
-    scene2.add(&obj);
-
-    RT_Renderer renderer3(800, 16.0/9.0, 100, 20);
-    renderer3.setCamera(&cam2);
-    renderer3.setScene(&scene2);
-    renderer3.setBackground(Color(0.5, 0.7, 1.0));
-    renderer3.render();
-
-    // Test writePPM produces a valid file
-    renderer3.writePPM("test_output.ppm");
-    std::ifstream file("test_output.ppm");
-    assert(file.good());
-    std::string header;
-    std::getline(file, header);
-    assert(header == "P3");
-
-    std::cout << "All RT_Renderer tests passed successfully\n";
-}
-*/

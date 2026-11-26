@@ -1,8 +1,7 @@
 #ifndef INTERPRETER_H
 #define INTERPRETER_H
 
-#include "parser.h"
-#include "lexer.h"
+#include "scene_descriptor.h"
 #include "ray_tracer/RT_Renderer.h"
 #include "assets/texture.h"
 #include "assets/shared_resources.h"

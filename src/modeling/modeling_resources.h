@@ -3,8 +3,8 @@
 
 #include "assets/registry.h"
 #include "modeling/MD_Material.h"
-#include "modeling/MD_Shape.h"
 #include "MD_ModelShape.h"
+#include "assets/model.h"
 
 /// @brief Stores and manages shared resources (materials + model shapes).
 ///        Works like a small registry using string keys.

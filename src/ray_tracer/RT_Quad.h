@@ -27,8 +27,6 @@ public:
     /// @brief Checks intersection between ray and quad.
     bool rayIntersect(const Rayd& ray, const Intervald& t_interval, RT_Record& rec) const override;
 
-    /// @brief Runs basic tests for quad.
-    static void regressionTest();
 
 private:
     Point3d Q0 = Point3d(0, 0, 0);  ///< Default corner.

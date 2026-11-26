@@ -1,14 +1,23 @@
 #include "perlin.h"
-#include "math/utility.h"
 
 Perlin::Perlin() {
+    // Fixed seed: all instances share the same tables (see perlin.h).
+    // The gradient distribution (components uniform in [0,1], then normalized) is
+    // unchanged from the previous implementation.
+    std::mt19937 gen(0x5EEDu);
+    std::uniform_real_distribution<double> dist(0.0, 1.0);
+
     for (int i = 0; i < cluster_count; i++) {
-        rand_vec[i] = normalize(Vec3d::random(0.0, 1.0));
+        // separate statements: argument evaluation order is unspecified in C++
+        const double x = dist(gen);
+        const double y = dist(gen);
+        const double z = dist(gen);
+        rand_vec[i] = normalize(Vec3d(x, y, z));
     }
 
-    generatePermutedPerlin(permuted_x);
-    generatePermutedPerlin(permuted_y);
-    generatePermutedPerlin(permuted_z);
+    generatePermutedPerlin(permuted_x, gen);
+    generatePermutedPerlin(permuted_y, gen);
+    generatePermutedPerlin(permuted_z, gen);
 }
 
 
@@ -52,20 +61,20 @@ double Perlin::turbulence(const Point3d& p, int depth) const {
 }
 
 
-void Perlin::permuteArray(int* arr, int n) {
+void Perlin::permuteArray(int* arr, int n, std::mt19937& gen) {
     for (int i = n-1; i > 0; i--) {
-        int target = randomInt(0, i);
+        int target = std::uniform_int_distribution<int>(0, i)(gen);
         int tmp = arr[i];
         arr[i] = arr[target];
         arr[target] = tmp;
     }
 }
 
-void Perlin::generatePermutedPerlin(int* arr){
+void Perlin::generatePermutedPerlin(int* arr, std::mt19937& gen){
     for (int i = 0; i < cluster_count; i++){
         arr[i] = i;
     }
-    permuteArray(arr, cluster_count);
+    permuteArray(arr, cluster_count, gen);
 }
 
 

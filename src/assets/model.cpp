@@ -1,6 +1,7 @@
+#include <iostream>
+#include <unordered_map>
 #include "model.h"
 #include "tiny_obj_loader.h"
-#include <unordered_map>
 
 Model::Model() {}
 

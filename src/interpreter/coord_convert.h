@@ -9,17 +9,10 @@
 ///        Currently identity while isolating the RT_Camera double-conversion bug.
 struct MDtoRT {
     static Vec3f point(const Vec3f& v) {
-        return Vec3f(v.x, v.z, -v.y);
+        return v;
     }
     static Mat4f linear() {
-        static const Mat4f B = [] {
-            Mat4f m; // identity default
-            m(0,0)=1; m(0,1)=0; m(0,2)=0;
-            m(1,0)=0; m(1,1)=0; m(1,2)=1;
-            m(2,0)=0; m(2,1)=-1; m(2,2)=0;
-            return m;
-        }();
-        return B;
+        return Mat4f();
     }
 };
 

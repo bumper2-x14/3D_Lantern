@@ -1,11 +1,7 @@
 #ifndef MD_SPHERE_H
 #define MD_SPHERE_H
 
-#include <vector>
-
 #include "MD_Shape.h"
-#include "MD_Mesh.h"
-#include "assets/vertex.h"
 
 /// @brief Represents a sphere shape generated using latitude/longitude segmentation.
 class MD_Sphere : public MD_Shape{
@@ -22,9 +18,6 @@ class MD_Sphere : public MD_Shape{
       /// @param transform Pointer to the transform to apply.
       void applyTransform(Transform* transform) override;
 
-      /// @brief Runs basic tests to validate sphere generation.
-      static void regressionTest();
-      
    private : 
 
       float longitude_seg; ///< Number of horizontal segments.

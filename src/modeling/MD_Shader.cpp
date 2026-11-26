@@ -1,3 +1,6 @@
+#include <fstream>
+#include <sstream>
+#include <iostream>
 #include "MD_Shader.h"
 
 MD_Shader::MD_Shader(const std::string &vertex_path, const std::string &fragment_path){

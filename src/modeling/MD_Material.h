@@ -66,9 +66,16 @@ class MD_Material{
         /// @brief Updates the material color.
         void setColor(const Color& _color) { color = _color; }
 
+        /// @brief Updates the specular shininess.
+        void setShininess(float s) { shininess = s; }
+
     private:
         /// @brief Uploads the texture to the GPU.
         void uploadTexture();
+
+        /// @brief If the texture is a supported Perlin type, uploads its noise tables so the
+        ///        shader can evaluate the same 3D pattern as the ray tracer.
+        void uploadPerlinTables();
 
         std::string name;
         MatType type = MatType::DIFFUSE; ///< Type of material.
@@ -76,6 +83,11 @@ class MD_Material{
         Color color {}; ///< Base color.
         float shininess = 32.f; ///< Specular intensity.
         unsigned int gl_texture_id = 0; ///< OpenGL texture ID.
+
+        int perlin_type = -1;            ///< PerlinClassType value, or -1 if not a supported Perlin texture.
+        float perlin_scale = 1.f;        ///< Pattern scale of the Perlin texture.
+        unsigned int perlin_grad_id = 0; ///< 256x1 RGB32F texture: gradient vectors.
+        unsigned int perlin_perm_id = 0; ///< 256x1 RGB32F texture: x/y/z permutation tables.
 };
 
 #endif

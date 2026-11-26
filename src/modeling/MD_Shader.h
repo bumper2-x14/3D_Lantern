@@ -3,9 +3,6 @@
 
 #include <glad/glad.h>
 #include <string>
-#include <iostream>
-#include <fstream>
-#include <sstream>
 
 #include "math/mat4.h"
 #include "math/vec2.h"

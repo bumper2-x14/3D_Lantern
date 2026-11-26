@@ -2,7 +2,6 @@
 #define SCENE_DESCRIPTOR_LOGGER_H
 
 #include <ostream>
-#include <iomanip>
 #include "scene_descriptor.h"
 #include "keyword_map.h"
 

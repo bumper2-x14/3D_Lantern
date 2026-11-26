@@ -1,5 +1,5 @@
+#include <algorithm>
 #include "RT_Quad.h"
-#include <cmath>
 
 RT_Quad::RT_Quad() {}
 
@@ -87,4 +87,3 @@ bool RT_Quad::rayIntersect(const Rayd& ray, const Intervald& t_interval,
     return true;
 }
 
-void RT_Quad::regressionTest() { /* TODO */ }

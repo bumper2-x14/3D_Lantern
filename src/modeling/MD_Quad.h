@@ -2,7 +2,6 @@
 #define MD_QUAD_H
 
 #include "MD_Shape.h"
-#include "assets/vertex.h"
 
 /// @brief Represents a simple quad (rectangle) in 3D space.
 ///        Defined by a width and a length.

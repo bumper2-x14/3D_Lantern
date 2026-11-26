@@ -2,7 +2,6 @@
 #define MD_CYLINDER_H
 
 #include "MD_Shape.h"
-#include "assets/vertex.h"
 
 /// @brief Represents a cylinder shape built procedurally.
 ///        The geometry is approximated using a given number of segments.

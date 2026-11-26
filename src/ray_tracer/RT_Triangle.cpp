@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "RT_Triangle.h"
 
 RT_Triangle::RT_Triangle(const Vec3d& _v0, const Vec3d& _v1, const Vec3d& _v2,

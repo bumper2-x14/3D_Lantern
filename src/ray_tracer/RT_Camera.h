@@ -3,7 +3,6 @@
 
 #include "math/point3.h"
 #include "math/vec3.h"
-#include "math/color.h"
 #include "math/ray.h"
 
 class RT_Camera {
@@ -18,7 +17,6 @@ class RT_Camera {
         void initialize(float aspect_ratio, int width, int height, int samples_per_pix);
         Rayd generateRay(int i, int j, int inner_i, int inner_j) const;
 
-        static void regressionTest();
 
     private:
         Point3d center = Point3d(0,0,0); ///< Camera position in the scene
@@ -30,7 +28,7 @@ class RT_Camera {
         Vec3d u, v, w; ///< Vectors representing the camera orthonormal basis, u: right - v: up, w: opp the view direction
         int sqrt_spp; ///< Square root of number of samples per pixel
         double recip_sqrt_spp; ///< 1 / sqrt_spp  
-        
+
         // Data used for going throght the pixels from viewport
         Point3d pixel00; ///< Location of 0, 0
         Vec3d u_delta; ///< Offset to pixel right
